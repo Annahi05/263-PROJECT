@@ -1,47 +1,46 @@
+"use client";
 import { useRouter } from 'next/router';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { onIdTokenChanged } from 'firebase/auth';
-import {auth} from '@/backend/Firebase'
+import { auth } from '@/backend/Firebase';
 
-const Context = createContext();
+const Context = createContext({
+  user: null,
+  setUser: () => {},
+  authReady: false,
+  level:1,
+  setLevel:()=>{},
+});
+
 
 export const StateContext = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [level,setLevel]=useState(1);
+  const router = useRouter();
 
-  // Variables to Carry Across Multiple Pages
-  const [user, setUser] = useState(undefined)
+  useEffect(() => {
+    const unsubscribe = onIdTokenChanged(auth, (firebaseUser) => {
+      setUser(firebaseUser || null);
+      setAuthReady(true);
+    });
 
-  const router = useRouter()
-  const { asPath } = useRouter()
-
-  // AUTHENTICATION REMEMBER ME USEEFFECT
-  // useEffect(() => {
-  //   const unsubscribe = onIdTokenChanged(auth, (user) => {
-  //     if(user){
-  //       console.log('Token or user state changed:', user)
-  //       user.getIdToken().then((token) => {
-  //         console.log('New ID token:', token)
-  //       })
-  //       setUser(user)
-  //     } else {
-  //       setUser(null) //there is no user signed in
-  //     }
-  //   });
-  //   return () => unsubscribe();
-  // }, []);
-
-
-
-
-return(
+    return()=> unsubscribe(); 
+  }, []);
+  console.log("StateContext provider mounted");
+  return (
     <Context.Provider
-    value={{
+      value={{
         user,
-        setUser
-    }}
+        setUser,
+        authReady,
+        level,
+        setLevel,
+      }}
     >
       {children}
     </Context.Provider>
-    )
-}
+  );
+};
 
 export const useStateContext = () => useContext(Context);
